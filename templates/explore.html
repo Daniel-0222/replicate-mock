@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Explore - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <h1 class="page-title">Explore</h1>
+
+    <section class="explore-section">
+        <h3 class="section-label">LATEST</h3>
+        {% if latest_model %}
+        <div class="featured-card-lg">
+            <div class="featured-card-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="featured-card-overlay">
+                    <h2>{{ latest_model.name }}</h2>
+                    <p>{{ latest_model.description }}</p>
+                </div>
+            </div>
+            <div class="featured-card-footer">
+                <span class="creator-avatar-sm">{{ latest_model.creator.username[:1] | upper }}</span>
+                <span>{{ latest_model.creator.display_name }}</span>
+                <a href="/{{ latest_model.creator.username }}/{{ latest_model.slug }}" class="btn btn-sm">Get started</a>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="explore-section">
+        <h3 class="section-label">BLOG POSTS</h3>
+        <div class="blog-grid">
+            <div class="blog-card">
+                <div class="blog-card-image" style="background: linear-gradient(135deg, #f093fb, #f5576c);"></div>
+                <p class="blog-card-title">Introducing FLUX.2 [pro]</p>
+            </div>
+            <div class="blog-card">
+                <div class="blog-card-image" style="background: linear-gradient(135deg, #4facfe, #00f2fe);"></div>
+                <p class="blog-card-title">State of AI image generation</p>
+            </div>
+            <div class="blog-card">
+                <div class="blog-card-image" style="background: linear-gradient(135deg, #43e97b, #38f9d7);"></div>
+                <p class="blog-card-title">Running open-source LLMs</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="explore-section">
+        <h3 class="section-label">COLLECTIONS</h3>
+        <div class="collections-grid">
+            {% for collection in collections %}
+            <a href="/collections/{{ collection.slug }}" class="collection-card">
+                <h3>{{ collection.name }}</h3>
+                <p>{{ collection.description }}</p>
+                <span class="collection-count">{{ collection.models | length }} models</span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="explore-section">
+        <h3 class="section-label">FEATURED MODELS</h3>
+        <div class="model-grid">
+            {% for model in featured_models %}
+            <a href="/{{ model.creator.username }}/{{ model.slug }}" class="model-card">
+                <div class="model-card-image">
+                    <div class="model-card-placeholder" style="background: linear-gradient(135deg, hsl({{ loop.index * 45 }}, 60%, 85%), hsl({{ loop.index * 45 + 40 }}, 70%, 75%));">
+                        <span>{{ model.name[:2] }}</span>
+                    </div>
+                </div>
+                <div class="model-card-body">
+                    <div class="model-card-creator">
+                        <span class="creator-avatar-sm">{{ model.creator.username[:1] | upper }}</span>
+                        <span>{{ model.creator.username }}</span>
+                        <span class="separator">/</span>
+                        <span class="model-card-name">{{ model.slug }}</span>
+                    </div>
+                    <p class="model-card-desc">{{ model.description }}</p>
+                    <div class="model-card-meta">
+                        <span class="run-count">{{ model.run_count_display }}</span>
+                        <span class="updated-at">Updated {{ model.updated_ago }}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

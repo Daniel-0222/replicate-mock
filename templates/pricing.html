@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Pricing - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <h1 class="page-title">Pricing</h1>
+    <p class="page-desc">Pay only for what you use. No upfront costs, no contracts.</p>
+
+    <section class="pricing-section">
+        <h2>Public models</h2>
+        <p class="pricing-desc">When you run a public model on Replicate, you're billed by the second for the compute time your prediction uses. Each model runs on a specific type of hardware, and the price varies depending on the hardware.</p>
+
+        <div class="pricing-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Creator</th>
+                        <th>Hardware</th>
+                        <th>Price</th>
+                        <th>Runs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for model in models %}
+                    <tr>
+                        <td>
+                            <a href="/{{ model.creator.username }}/{{ model.slug }}" class="pricing-model-link">
+                                {{ model.name }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="/{{ model.creator.username }}" class="creator-link-sm">{{ model.creator.username }}</a>
+                        </td>
+                        <td><span class="hardware-badge">{{ model.hardware }}</span></td>
+                        <td><span class="price-text">{{ model.price_text }}</span></td>
+                        <td><span class="run-count">{{ model.run_count_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="pricing-section">
+        <h2>Custom models</h2>
+        <p class="pricing-desc">When you deploy a custom model, you pay for the compute time your model uses. You can choose the hardware that best fits your model's needs.</p>
+
+        <div class="hardware-pricing">
+            <div class="hardware-card">
+                <h3>CPU</h3>
+                <p class="hardware-price">$0.000100/sec</p>
+                <p class="hardware-desc">Good for lightweight models that don't need a GPU.</p>
+            </div>
+            <div class="hardware-card">
+                <h3>Nvidia T4 GPU</h3>
+                <p class="hardware-price">$0.000225/sec</p>
+                <p class="hardware-desc">Good for image models and smaller language models.</p>
+            </div>
+            <div class="hardware-card">
+                <h3>Nvidia A40 GPU</h3>
+                <p class="hardware-price">$0.000575/sec</p>
+                <p class="hardware-desc">Good for most image and language models.</p>
+            </div>
+            <div class="hardware-card">
+                <h3>Nvidia A40 (Large) GPU</h3>
+                <p class="hardware-price">$0.000725/sec</p>
+                <p class="hardware-desc">Good for large models and video generation.</p>
+            </div>
+            <div class="hardware-card">
+                <h3>Nvidia A100 (80GB) GPU</h3>
+                <p class="hardware-price">$0.001400/sec</p>
+                <p class="hardware-desc">For the largest and most demanding models.</p>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

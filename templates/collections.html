@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Collections - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <h1 class="page-title">Collections</h1>
+    <p class="page-desc">Browse curated collections of AI models.</p>
+
+    <div class="collections-grid">
+        {% for collection in collections %}
+        <a href="/collections/{{ collection.slug }}" class="collection-card">
+            <h3>{{ collection.name }}</h3>
+            <p>{{ collection.description }}</p>
+            <span class="collection-count">{{ collection.models | length }} models</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

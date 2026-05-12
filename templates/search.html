@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{% if query %}{{ query }} - Search{% endif %} - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="search-page-header">
+        <h1 class="page-title">{% if query %}Results for "{{ query }}"{% else %}All models{% endif %}</h1>
+        <form action="/search" method="get" class="search-form">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search models..." class="search-input-lg">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+
+    {% if pagination.items %}
+    <p class="results-count">{{ pagination.total }} model{{ 's' if pagination.total != 1 }} found</p>
+
+    <div class="model-list">
+        {% for model in pagination.items %}
+        <a href="/{{ model.creator.username }}/{{ model.slug }}" class="model-card-horizontal">
+            <div class="model-card-h-image">
+                <div class="model-card-placeholder-sm" style="background: linear-gradient(135deg, hsl({{ loop.index * 50 }}, 60%, 85%), hsl({{ loop.index * 50 + 40 }}, 70%, 75%));">
+                    <span>{{ model.name[:2] }}</span>
+                </div>
+            </div>
+            <div class="model-card-h-body">
+                <div class="model-card-creator">
+                    <span class="creator-avatar-sm">{{ model.creator.username[:1] | upper }}</span>
+                    <span>{{ model.creator.username }}</span>
+                    <span class="separator">/</span>
+                    <span class="model-card-name">{{ model.slug }}</span>
+                </div>
+                <p class="model-card-desc">{{ model.description }}</p>
+                <div class="model-card-meta">
+                    <span class="run-count">{{ model.run_count_display }}</span>
+                    <span class="updated-at">Updated {{ model.updated_ago }}</span>
+                    {% if model.is_official %}<span class="badge badge-official">Official</span>{% endif %}
+                    <span class="badge badge-meta">{{ model.price_text }}</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="pagination">
+        {% if pagination.has_prev %}
+        <a href="?q={{ query }}&page={{ pagination.prev_num }}" class="btn btn-sm btn-outline">Previous</a>
+        {% endif %}
+        <span class="pagination-info">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% if pagination.has_next %}
+        <a href="?q={{ query }}&page={{ pagination.next_num }}" class="btn btn-sm btn-outline">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+        <p>No models found{% if query %} for "{{ query }}"{% endif %}.</p>
+        <a href="/explore" class="btn btn-primary">Explore models</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

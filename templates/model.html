@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}{{ creator.username }}/{{ model.slug }} - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    {# ── Model Header ─────────────────────────────────── #}
+    <div class="model-header">
+        <div class="model-header-title">
+            <span class="creator-avatar">{{ creator.username[:1] | upper }}</span>
+            <h1>
+                <a href="/{{ creator.username }}" class="creator-link">{{ creator.username }}</a>
+                <span class="separator">/</span>
+                <span class="model-name">{{ model.slug }}</span>
+            </h1>
+            <button class="btn btn-sm btn-outline copy-btn" data-copy="{{ creator.username }}/{{ model.slug }}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button class="btn btn-sm btn-outline">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+            </button>
+        </div>
+        <p class="model-description">{{ model.description }}</p>
+        <div class="model-badges">
+            <span class="badge badge-status badge-{{ model.status }}">
+                <span class="status-dot status-dot-{{ model.status }}"></span>
+                {{ model.status | capitalize }}
+            </span>
+            {% if model.is_official %}
+            <span class="badge badge-official">Official</span>
+            {% endif %}
+            <span class="badge badge-meta">{{ model.run_count_display }}</span>
+            <span class="badge badge-meta">{{ model.price_text }}</span>
+            {% if model.allows_commercial_use %}
+            <span class="badge badge-meta">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Commercial use
+            </span>
+            {% endif %}
+            {% if not model.requires_training %}
+            <span class="badge badge-meta">Zero training</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ── Tab Navigation ───────────────────────────────── #}
+    <div class="tab-nav">
+        <a href="/{{ creator.username }}/{{ model.slug }}" class="tab-link {% if tab == 'playground' %}active{% endif %}">Playground</a>
+        <a href="/{{ creator.username }}/{{ model.slug }}/api" class="tab-link {% if tab == 'api' %}active{% endif %}">API</a>
+        <a href="/{{ creator.username }}/{{ model.slug }}/examples" class="tab-link {% if tab == 'examples' %}active{% endif %}">Examples</a>
+        <a href="/{{ creator.username }}/{{ model.slug }}?tab=readme" class="tab-link {% if tab == 'readme' %}active{% endif %}">README</a>
+    </div>
+
+    {# ── Tab Content ──────────────────────────────────── #}
+
+    {% if tab == 'playground' %}
+    <div class="playground">
+        <div class="playground-input">
+            <div class="playground-header">
+                <h3>Input</h3>
+                <div class="playground-tabs">
+                    <button class="playground-tab active" data-target="form-input">Form</button>
+                    <button class="playground-tab" data-target="json-input">JSON</button>
+                    <button class="playground-tab" data-target="node-input">Node.js</button>
+                    <button class="playground-tab" data-target="python-input">Python</button>
+                    <button class="playground-tab" data-target="http-input">HTTP</button>
+                </div>
+            </div>
+            <div class="playground-content">
+                <div id="form-input" class="playground-panel active">
+                    {% set schema = model.input_schema | fromjson %}
+                    {% for key, field in schema.items() %}
+                    <div class="form-group">
+                        <label class="form-label">
+                            {{ key }}
+                            <span class="form-type">{{ field.get('type', 'string') }}</span>
+                        </label>
+                        {% if field.get('enum') %}
+                        <select class="form-select">
+                            {% for opt in field['enum'] %}
+                            <option value="{{ opt }}" {% if opt == field.get('default') %}selected{% endif %}>{{ opt }}</option>
+                            {% endfor %}
+                        </select>
+                        {% elif field.get('type') == 'boolean' %}
+                        <label class="form-toggle">
+                            <input type="checkbox" {% if field.get('default') %}checked{% endif %}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        {% elif field.get('type') in ['integer', 'number'] %}
+                        <input type="number" class="form-input" value="{{ field.get('default', '') }}" {% if field.get('min') is not none %}min="{{ field['min'] }}"{% endif %} {% if field.get('max') is not none %}max="{{ field['max'] }}"{% endif %} {% if field.get('type') == 'number' %}step="0.1"{% endif %}>
+                        {% elif field.get('format') == 'uri' %}
+                        <div class="file-upload">
+                            <div class="file-upload-zone">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                <span>Drop a file or click to upload</span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <textarea class="form-textarea" rows="3" placeholder="{{ field.get('description', '') }}">{{ field.get('default', '') }}</textarea>
+                        {% endif %}
+                        {% if field.get('description') %}
+                        <p class="form-help">{{ field['description'] }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div id="json-input" class="playground-panel">
+                    <pre class="code-block"><code>{{ schema | tojson_pretty }}</code></pre>
+                </div>
+                <div id="node-input" class="playground-panel">
+                    <pre class="code-block"><code><span class="code-keyword">import</span> Replicate <span class="code-keyword">from</span> <span class="code-string">"replicate"</span>;
+
+<span class="code-keyword">const</span> replicate = <span class="code-keyword">new</span> Replicate();
+
+<span class="code-keyword">const</span> output = <span class="code-keyword">await</span> replicate.run(
+  <span class="code-string">"{{ creator.username }}/{{ model.slug }}"</span>,
+  { input: { prompt: <span class="code-string">"your prompt here"</span> } }
+);</code></pre>
+                </div>
+                <div id="python-input" class="playground-panel">
+                    <pre class="code-block"><code><span class="code-keyword">import</span> replicate
+
+output = replicate.run(
+    <span class="code-string">"{{ creator.username }}/{{ model.slug }}"</span>,
+    input={<span class="code-string">"prompt"</span>: <span class="code-string">"your prompt here"</span>}
+)
+print(output)</code></pre>
+                </div>
+                <div id="http-input" class="playground-panel">
+                    <pre class="code-block"><code><span class="code-keyword">curl</span> -s -X POST \
+  -H <span class="code-string">"Authorization: Bearer $REPLICATE_API_TOKEN"</span> \
+  -H <span class="code-string">"Content-Type: application/json"</span> \
+  -d <span class="code-string">'{"input": {"prompt": "your prompt here"}}'</span> \
+  https://api.replicate.com/v1/models/{{ creator.username }}/{{ model.slug }}/predictions</code></pre>
+                </div>
+            </div>
+            <div class="playground-footer">
+                <div class="signin-banner">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Sign in to run this model</span>
+                </div>
+            </div>
+        </div>
+        <div class="playground-output">
+            <div class="playground-header">
+                <h3>Output</h3>
+                <div class="playground-tabs">
+                    <button class="playground-tab active" data-target="preview-output">Preview</button>
+                    <button class="playground-tab" data-target="json-output">JSON</button>
+                </div>
+            </div>
+            <div class="playground-content">
+                <div id="preview-output" class="playground-panel active">
+                    <div class="output-placeholder">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        <p>Run the model to see output here</p>
+                    </div>
+                </div>
+                <div id="json-output" class="playground-panel">
+                    <pre class="code-block"><code><span class="code-comment">// Output will appear here after running the model</span>
+null</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif tab == 'api' %}
+    <div class="api-layout">
+        <div class="api-sidebar">
+            <h4>Table of contents</h4>
+            <ul class="api-toc">
+                <li><a href="#get-started" class="active">Get started</a></li>
+                <li><a href="#learn-more">Learn more</a></li>
+                <li><a href="#schema">Schema</a></li>
+                <li><a href="#api-reference">API reference</a></li>
+            </ul>
+            <div class="api-language-selector">
+                <label>Language</label>
+                <select class="form-select" id="api-language">
+                    <option value="python">Python</option>
+                    <option value="node">Node.js</option>
+                    <option value="http">HTTP</option>
+                </select>
+            </div>
+        </div>
+        <div class="api-content">
+            <section id="get-started" class="api-section">
+                <h2>Get started</h2>
+                <p>You'll need a Replicate API token to use this model. Create one at <a href="#">replicate.com/account/api-tokens</a>.</p>
+
+                <h3>Install the client</h3>
+                <pre class="code-block"><code><span class="code-keyword">pip</span> install replicate</code></pre>
+
+                <h3>Run the model</h3>
+                <pre class="code-block"><code><span class="code-keyword">import</span> replicate
+
+output = replicate.run(
+    <span class="code-string">"{{ creator.username }}/{{ model.slug }}"</span>,
+    input={
+        <span class="code-string">"prompt"</span>: <span class="code-string">"your prompt here"</span>
+    }
+)
+print(output)</code></pre>
+            </section>
+
+            <section id="learn-more" class="api-section">
+                <h2>Learn more</h2>
+                <ul>
+                    <li><a href="#">Getting started with the Python client</a></li>
+                    <li><a href="#">Run a model with the API</a></li>
+                    <li><a href="#">Stream model output</a></li>
+                    <li><a href="#">Get model predictions</a></li>
+                </ul>
+            </section>
+
+            <section id="schema" class="api-section">
+                <h2>Schema</h2>
+                <h3>Input schema</h3>
+                {% set schema = model.input_schema | fromjson %}
+                <table class="schema-table">
+                    <thead>
+                        <tr>
+                            <th>Property</th>
+                            <th>Type</th>
+                            <th>Default</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key, field in schema.items() %}
+                        <tr>
+                            <td><code>{{ key }}</code></td>
+                            <td><code>{{ field.get('type', 'string') }}</code></td>
+                            <td>{{ field.get('default', '-') }}</td>
+                            <td>{{ field.get('description', '') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+
+            <section id="api-reference" class="api-section">
+                <h2>API reference</h2>
+                <p>Create a prediction using the API:</p>
+                <pre class="code-block"><code>POST https://api.replicate.com/v1/models/{{ creator.username }}/{{ model.slug }}/predictions
+
+{
+  "input": {
+    "prompt": "your prompt here"
+  }
+}</code></pre>
+                <p>The response includes a prediction ID you can use to check the status:</p>
+                <pre class="code-block"><code>GET https://api.replicate.com/v1/predictions/{prediction_id}</code></pre>
+            </section>
+        </div>
+    </div>
+
+    {% elif tab == 'examples' %}
+    <div class="examples-section">
+        <h2>Prediction history</h2>
+        {% for prediction in predictions %}
+        <div class="prediction-card">
+            <div class="prediction-header">
+                <div class="prediction-meta">
+                    <a href="/{{ creator.username }}/{{ model.slug }}" class="prediction-model-link">{{ creator.username }}/{{ model.slug }}</a>
+                    <span class="prediction-id">{{ prediction.prediction_id }}</span>
+                    <span class="badge {{ prediction.status_class }}">{{ prediction.status | capitalize }}</span>
+                    <span class="prediction-source">{{ prediction.source }}</span>
+                    <span class="prediction-duration">{{ prediction.duration_display }}</span>
+                    <span class="prediction-date">{{ prediction.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+                </div>
+            </div>
+            <div class="prediction-body">
+                <div class="prediction-input">
+                    <h4>Input</h4>
+                    <pre class="code-block code-sm"><code>{{ prediction.input_data }}</code></pre>
+                </div>
+                <div class="prediction-output">
+                    <h4>Output</h4>
+                    {% if prediction.status == 'succeeded' %}
+                    {% if model.output_type == 'image' %}
+                    <div class="output-image-placeholder">
+                        <div class="mock-image" style="background: linear-gradient(135deg, hsl({{ loop.index * 60 }}, 50%, 80%), hsl({{ loop.index * 60 + 90 }}, 60%, 70%));">
+                            <span>Generated Image</span>
+                        </div>
+                    </div>
+                    {% elif model.output_type == 'text' %}
+                    <div class="output-text-preview">
+                        <p>Once upon a time, in a world where artificial intelligence had become a creative companion, a small robot named Pixel discovered something remarkable...</p>
+                    </div>
+                    {% else %}
+                    <div class="output-file-preview">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        <span>Output file</span>
+                    </div>
+                    {% endif %}
+                    {% elif prediction.status == 'failed' %}
+                    <div class="output-error">
+                        <span>Prediction failed</span>
+                    </div>
+                    {% else %}
+                    <div class="output-processing">
+                        <div class="spinner"></div>
+                        <span>Processing...</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% elif tab == 'readme' %}
+    <div class="readme-section">
+        <div class="readme-content">
+            {{ model.readme | replace('# ', '<h1>') | replace('## ', '<h2>') | replace('### ', '<h3>') | replace('\n- ', '\n<li>') | safe }}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ collection.name }} - Collections - Replicate{% endblock %}
+
+{% block content %}
+<div class="container page-container">
+    <div class="breadcrumb">
+        <a href="/collections">Collections</a>
+        <span class="breadcrumb-sep">/</span>
+        <span>{{ collection.name }}</span>
+    </div>
+
+    <h1 class="page-title">{{ collection.name }}</h1>
+
+    <div class="collection-layout">
+        <div class="collection-sidebar">
+            <div class="editorial-content">
+                {{ collection.editorial_content }}
+            </div>
+        </div>
+        <div class="collection-main">
+            <h3 class="section-label">FEATURED MODELS</h3>
+            <div class="model-list">
+                {% for model in collection.models %}
+                <a href="/{{ model.creator.username }}/{{ model.slug }}" class="model-card-horizontal">
+                    <div class="model-card-h-image">
+                        <div class="model-card-placeholder-sm" style="background: linear-gradient(135deg, hsl({{ loop.index * 50 }}, 60%, 85%), hsl({{ loop.index * 50 + 40 }}, 70%, 75%));">
+                            <span>{{ model.name[:2] }}</span>
+                        </div>
+                    </div>
+                    <div class="model-card-h-body">
+                        <div class="model-card-creator">
+                            <span class="creator-avatar-sm">{{ model.creator.username[:1] | upper }}</span>
+                            <span>{{ model.creator.username }}</span>
+                            <span class="separator">/</span>
+                            <span class="model-card-name">{{ model.slug }}</span>
+                        </div>
+                        <p class="model-card-desc">{{ model.description }}</p>
+                        <div class="model-card-meta">
+                            <span class="updated-at">Updated {{ model.updated_ago }}</span>
+                            <span class="run-count">{{ model.run_count_display }}</span>
+                            {% if model.is_official %}<span class="badge badge-official">Official</span>{% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
